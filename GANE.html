@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Get the Hell Away from Me</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a1a, #2d1b1b);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .game-container {
+            text-align: center;
+            max-width: 100%;
+        }
+
+        h1 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            color: #ff4444;
+            text-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+        }
+
+        .ui-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 8px 15px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 6px;
+            border: 1px solid #444;
+            font-size: 0.9em;
+            flex-wrap: wrap;
+        }
+
+        .floor-info {
+            color: #9C27B0;
+            font-weight: bold;
+        }
+
+        .timer {
+            color: #ff6666;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        .timer.warning {
+            color: #ff3333;
+            font-size: 1.1em;
+        }
+
+        .task-counter {
+            font-size: 1em;
+            color: #4CAF50;
+        }
+
+        .warning {
+            font-size: 1em;
+            color: #ff6666;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        .endurance-timer {
+            color: #FFD700;
+            font-weight: bold;
+            font-size: 1.1em;
+            text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .story-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #9C27B0;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 80%;
+            text-align: center;
+            z-index: 2000;
+            color: #fff;
+            font-size: 1.2em;
+            line-height: 1.6;
+            box-shadow: 0 0 20px rgba(156, 39, 176, 0.5);
+        }
+
+        .story-message.fade-in {
+            animation: fadeIn 2s ease-in-out;
+        }
+
+        .story-message.fade-out {
+            animation: fadeOut 2s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            to { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+
+        .game-board {
+            display: inline-grid;
+            grid-template-columns: repeat(20, 18px);
+            grid-template-rows: repeat(20, 18px);
+            gap: 1px;
+            background: #333;
+            border: 2px solid #666;
+            border-radius: 6px;
+            padding: 6px;
+            margin: 0 auto;
+        }
+
+        .tile {
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            border-radius: 2px;
+            position: relative;
+        }
+
+        .empty { background: #222; }
+        .wall { background: #444; border: 1px solid #666; }
+        .player { 
+            background: #4CAF50;
+            box-shadow: 0 0 8px rgba(76, 175, 80, 0.6);
+            border-radius: 50%;
+        }
+        .boss { 
+            background: #f44336;
+            box-shadow: 0 0 12px rgba(244, 67, 54, 0.8);
+            border-radius: 3px;
+        }
+        .teleport { 
+            background: #9C27B0;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        .task { 
+            background: #FF9800;
+            box-shadow: 0 0 6px rgba(255, 152, 0, 0.6);
+        }
+        .exit { 
+            background: #2196F3;
+            box-shadow: 0 0 10px rgba(33, 150, 243, 0.8);
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 5px rgba(156, 39, 176, 0.5); }
+            to { box-shadow: 0 0 15px rgba(156, 39, 176, 1); }
+        }
+
+        .mobile-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            gap: 8px;
+            width: 140px;
+            height: 140px;
+            margin: 10px auto;
+            padding: 10px;
+        }
+
+        .control-btn {
+            background: rgba(76, 175, 80, 0.8);
+            border: 1px solid #4CAF50;
+            border-radius: 6px;
+            color: white;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            transition: all 0.1s;
+        }
+
+        .control-btn:active {
+            background: rgba(76, 175, 80, 1);
+            transform: scale(0.95);
+        }
+
+        .control-btn:hover {
+            background: rgba(76, 175, 80, 1);
+        }
+
+        .btn-up { grid-column: 2; grid-row: 1; }
+        .btn-left { grid-column: 1; grid-row: 2; }
+        .btn-right { grid-column: 3; grid-row: 2; }
+        .btn-down { grid-column: 2; grid-row: 3; }
+
+        .controls {
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 6px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .controls h3 {
+            color: #4CAF50;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        .controls p {
+            margin: 3px 0;
+            color: #ccc;
+            font-size: 0.85em;
+        }
+
+        .game-over, .game-won, .ascension-ending {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-over h2 {
+            color: #f44336;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .game-won h2 {
+            color: #4CAF50;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .ascension-ending {
+            background: linear-gradient(45deg, #1a1a1a, #4a148c, #1a1a1a);
+            background-size: 400% 400%;
+            animation: gradient 3s ease infinite;
+        }
+
+        @keyframes gradient {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .ascension-ending h2 {
+            color: #FFD700;
+            font-size: 3em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            animation: glow-text 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow-text {
+            from { text-shadow: 0 0 20px rgba(255, 215, 0, 0.8); }
+            to { text-shadow: 0 0 30px rgba(255, 215, 0, 1), 0 0 40px rgba(255, 215, 0, 0.5); }
+        }
+
+        .ascension-text {
+            max-width: 600px;
+            font-size: 1.3em;
+            line-height: 1.8;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .ascension-text .highlight {
+            color: #FFD700;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+        }
+
+        .restart-btn {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+
+        .restart-btn:hover {
+            background: #45a049;
+        }
+
+        .restart-btn.ascension {
+            background: linear-gradient(45deg, #9C27B0, #FFD700);
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .hidden { display: none; }
+
+        @media (max-width: 768px) {
+            .game-board {
+                grid-template-columns: repeat(20, 16px);
+                grid-template-rows: repeat(20, 16px);
+            }
+            .tile {
+                width: 16px;
+                height: 16px;
+                font-size: 8px;
+            }
+            h1 {
+                font-size: 1.5em;
+            }
+            .ascension-ending h2 {
+                font-size: 2.2em;
+            }
+            .ascension-text {
+                font-size: 1.1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Get the Hell Away from Me</h1>
+        
+        <div class="ui-panel">
+            <div class="floor-info">Floor: <span id="floorNumber">1</span></div>
+            <div class="task-counter">Tasks: <span id="taskCount">0/3</span></div>
+            <div id="timer" class="timer hidden"></div>
+            <div id="enduranceTimer" class="endurance-timer hidden"></div>
+            <div id="warning" class="warning hidden">⚠️ BOSS IS NEAR!</div>
+        </div>
+
+        <div id="gameBoard" class="game-board"></div>
+
+        <div class="mobile-controls">
+            <button class="control-btn btn-up" data-direction="up">↑</button>
+            <button class="control-btn btn-left" data-direction="left">←</button>
+            <button class="control-btn btn-right" data-direction="right">→</button>
+            <button class="control-btn btn-down" data-direction="down">↓</button>
+        </div>
+
+        <div class="controls">
+            <h3>How to Play:</h3>
+            <p>🎯 Complete 3 tasks while avoiding the red boss</p>
+            <p>💜 Use purple teleport tiles to escape when cornered</p>
+            <p>🚪 Reach the blue exit to advance to the next floor</p>
+            <p>⚠️ Don't let the boss catch you!</p>
+        </div>
+
+        <div id="storyMessage" class="story-message hidden"></div>
+
+        <div id="gameOver" class="game-over hidden">
+            <h2>CAUGHT</h2>
+            <p>The demons caught up with you...</p>
+            <p>Floor <span id="deathFloor"></span></p>
+            <button class="restart-btn" onclick="restartGame()">Try Again</button>
+        </div>
+
+        <div id="gameWon" class="game-won hidden">
+            <h2>ESCAPED</h2>
+            <p>You made it to the next floor...</p>
+            <p>But the cycle continues.</p>
+            <button class="restart-btn" onclick="nextFloor()">Continue Climbing</button>
+        </div>
+
+        <div id="ascensionEnding" class="ascension-ending hidden">
+            <h2>ASCENSION</h2>
+            <div class="ascension-text">
+                You stopped running.<br><br>
+                For <span class="highlight">three endless minutes</span>, you danced with death.<br><br>
+                The demons raged, circled, pressed closer—<br>
+                but you never stopped moving, never gave up.<br><br>
+                In that endless chase, something shifted.<br>
+                The tower crumbled.<br>
+                The cycle broke.<br><br>
+                <span class="highlight">You found what you were really looking for:</span><br>
+                <strong>The courage to keep going, no matter what.</strong>
+            </div>
+            <button class="restart-btn ascension" onclick="restartGame()">Begin Again, Wiser</button>
+        </div>
+    </div>
+
+    <script>
+        const GRID_SIZE = 20;
+        let gameBoard = [];
+        let player = { x: 1, y: 1 };
+        let bosses = []; // Changed to array for multiple bosses
+        let tasks = [];
+        let teleportTiles = [];
+        let tasksCompleted = 0;
+        let gameRunning = false;
+        let gameLoops = []; // Array for multiple boss timers
+        let exitVisible = false;
+        let exitPos = { x: 18, y: 1 };
+        
+        // Tower progression
+        let currentFloor = 1;
+        let floorTimer = null;
+        let timeLeft = 0;
+        
+        // Endurance tracking - now hidden and counts survival time
+        let enduranceStartTime = null;
+        let enduranceTimer = null;
+        const ENDURANCE_TIME_REQUIRED = 180000; // 3 minutes in milliseconds
+
+        // Story messages
+        const storyMessages = {
+            7: "I used to run away from my problems...",
+            11: "...but then I stopped to smell the flowers...",
+            21: "...though the wind was raging and quite loud...",
+            28: "...but then the winds finally died down."
+        };
+
+        function isTimedFloor(floor) {
+            return floor % 10 === 0;
+        }
+
+        function getBossCount(floor) {
+            if (floor % 10 === 0) return 3; // Timed floors have 3 bosses for maximum intensity
+            
+            const cyclePosition = floor % 10;
+            if (cyclePosition === 1) return 1;
+            if (cyclePosition === 2) return 2;
+            if (cyclePosition === 3) return 3;
+            return 3; // Floors 4-9 always have 3 bosses
+        }
+
+        function getFloorTimeLimit(floor) {
+            if (floor === 10) return 30; // 30 seconds
+            if (floor === 20) return 25; // 25 seconds  
+            if (floor === 30) return 20; // 20 seconds
+            return 0;
+        }
+
+        function getBossSpeed(floor) {
+            if (floor <= 9) return 1000; // Slow
+            if (floor <= 19) return 800;  // Medium
+            if (floor <= 29) return 600;  // Fast
+            return 500; // Very fast
+        }
+
+        function showStoryMessage(message) {
+            const messageEl = document.getElementById('storyMessage');
+            messageEl.textContent = message;
+            messageEl.classList.remove('hidden', 'fade-out');
+            messageEl.classList.add('fade-in');
+            
+            setTimeout(() => {
+                messageEl.classList.remove('fade-in');
+                messageEl.classList.add('fade-out');
+                setTimeout(() => {
+                    messageEl.classList.add('hidden');
+                }, 2000);
+            }, 4000);
+        }
+
+        function restartGame() {
+            currentFloor = 1;
+            initGame();
+        }
+
+        function nextFloor() {
+            currentFloor++;
+            
+            // Show story message if it's a story floor
+            if (storyMessages[currentFloor]) {
+                setTimeout(() => {
+                    showStoryMessage(storyMessages[currentFloor]);
+                }, 1000);
+            }
+            
+            initGame();
+        }
+
+        function initGame() {
+            // Hide overlays
+            document.getElementById('gameOver').classList.add('hidden');
+            document.getElementById('gameWon').classList.add('hidden');
+            document.getElementById('ascensionEnding').classList.add('hidden');
+            document.getElementById('warning').classList.add('hidden');
+            document.getElementById('timer').classList.add('hidden');
+            document.getElementById('enduranceTimer').classList.add('hidden');
+            
+            // Reset game state
+            gameBoard = [];
+            tasks = [];
+            teleportTiles = [];
+            tasksCompleted = 0;
+            exitVisible = false;
+            gameRunning = true;
+            
+            // Clear timers
+            gameLoops.forEach(timer => clearInterval(timer));
+            gameLoops = [];
+            if (floorTimer) clearInterval(floorTimer);
+            if (enduranceTimer) clearInterval(enduranceTimer);
+            
+            // Reset positions
+            player = { x: 1, y: 1 };
+            bosses = [];
+            exitPos = { x: 18, y: 1 };
+            
+            // Update floor display
+            document.getElementById('floorNumber').textContent = currentFloor;
+            
+            // Set up timed floor
+            if (isTimedFloor(currentFloor)) {
+                timeLeft = getFloorTimeLimit(currentFloor);
+                document.getElementById('timer').classList.remove('hidden');
+                updateTimer();
+                floorTimer = setInterval(() => {
+                    timeLeft--;
+                    updateTimer();
+                    if (timeLeft <= 0) {
+                        gameRunning = false;
+                        clearInterval(gameLoop);
+                        clearInterval(floorTimer);
+                        document.getElementById('deathFloor').textContent = currentFloor;
+                        document.getElementById('gameOver').classList.remove('hidden');
+                    }
+                }, 1000);
+            }
+            
+            // Generate level
+            generateLevel();
+            
+            // Initialize bosses for this floor
+            initializeBosses();
+            
+            updateDisplay();
+            
+            // Start game loops for each boss
+            const bossSpeed = getBossSpeed(currentFloor);
+            bosses.forEach((boss, index) => {
+                const timer = setInterval(() => updateBoss(index), bossSpeed + (index * 100)); // Slight offset for each boss
+                gameLoops.push(timer);
+            });
+            
+            // Start endurance tracking (hidden survival timer)
+            startEnduranceTracking();
+        }
+
+        function updateTimer() {
+            const timerEl = document.getElementById('timer');
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerEl.textContent = `⏰ ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            if (timeLeft <= 10) {
+                timerEl.classList.add('warning');
+            }
+        }
+
+        function startEnduranceTracking() {
+            // Start the endurance timer immediately when floor starts
+            enduranceStartTime = Date.now();
+            
+            enduranceTimer = setInterval(() => {
+                if (!gameRunning) {
+                    clearInterval(enduranceTimer);
+                    return;
+                }
+                
+                const now = Date.now();
+                const survivedTime = now - enduranceStartTime;
+                
+                // Check if player survived for 3 minutes
+                if (survivedTime >= ENDURANCE_TIME_REQUIRED) {
+                    // Ascension achieved!
+                    gameRunning = false;
+                    clearInterval(gameLoop);
+                    clearInterval(floorTimer);
+                    clearInterval(enduranceTimer);
+                    document.getElementById('ascensionEnding').classList.remove('hidden');
+                }
+            }, 1000);
+        }
+
+        function initializeBosses() {
+            const bossCount = getBossCount(currentFloor);
+            bosses = [];
+            
+            const startPositions = [
+                { x: 18, y: 18 }, // Bottom right
+                { x: 1, y: 18 },  // Bottom left  
+                { x: 18, y: 1 }   // Top right (player starts top left)
+            ];
+            
+            for (let i = 0; i < bossCount; i++) {
+                bosses.push({ ...startPositions[i] });
+            }
+        }
+
+        function generateLevel() {
+            // Initialize empty grid
+            for (let y = 0; y < GRID_SIZE; y++) {
+                gameBoard[y] = [];
+                for (let x = 0; x < GRID_SIZE; x++) {
+                    gameBoard[y][x] = 'empty';
+                }
+            }
+
+            // Add border walls
+            for (let i = 0; i < GRID_SIZE; i++) {
+                gameBoard[0][i] = 'wall';
+                gameBoard[GRID_SIZE-1][i] = 'wall';
+                gameBoard[i][0] = 'wall';
+                gameBoard[i][GRID_SIZE-1] = 'wall';
+            }
+
+            // Ensure player spawn area is clear (3x3 area around player)
+            for (let y = 0; y <= 2; y++) {
+                for (let x = 0; x <= 2; x++) {
+                    if (y < GRID_SIZE && x < GRID_SIZE) {
+                        gameBoard[y][x] = 'empty';
+                    }
+                }
+            }
+
+            // Ensure exit area is clear (3x3 area around exit)
+            for (let y = 0; y <= 2; y++) {
+                for (let x = 17; x < GRID_SIZE; x++) {
+                    if (y < GRID_SIZE && x >= 0) {
+                        gameBoard[y][x] = 'empty';
+                    }
+                }
+            }
+
+            // Add random internal walls (more as floors progress)
+            const wallCount = Math.min(50 + currentFloor * 2, 100);
+            for (let i = 0; i < wallCount; i++) {
+                const x = Math.floor(Math.random() * (GRID_SIZE - 2)) + 1;
+                const y = Math.floor(Math.random() * (GRID_SIZE - 2)) + 1;
+                
+                // Don't place walls in spawn areas or near important positions
+                const tooCloseToPlayer = Math.abs(x - player.x) <= 1 && Math.abs(y - player.y) <= 1;
+                const tooCloseToExit = Math.abs(x - exitPos.x) <= 1 && Math.abs(y - exitPos.y) <= 1;
+                const onSpawnPath = (x <= 3 && y <= 3) || (x >= 17 && y <= 3);
+                
+                if (tooCloseToPlayer || tooCloseToExit || onSpawnPath) {
+                    continue;
+                }
+                
+                gameBoard[y][x] = 'wall';
+            }
+
+            // Generate 3 tasks
+            for (let i = 0; i < 3; i++) {
+                let taskPos;
+                do {
+                    taskPos = {
+                        x: Math.floor(Math.random() * (GRID_SIZE - 2)) + 1,
+                        y: Math.floor(Math.random() * (GRID_SIZE - 2)) + 1
+                    };
+                } while (
+                    gameBoard[taskPos.y][taskPos.x] === 'wall' ||
+                    (taskPos.x === player.x && taskPos.y === player.y) ||
+                    (taskPos.x === exitPos.x && taskPos.y === exitPos.y) ||
+                    tasks.some(t => t.x === taskPos.x && t.y === taskPos.y)
+                );
+                
+                tasks.push(taskPos);
+            }
+
+            // Generate teleport tiles (fewer as floors progress to increase difficulty)
+            const teleportCount = Math.max(8 - Math.floor(currentFloor / 5), 3);
+            for (let i = 0; i < teleportCount; i++) {
+                let teleportPos;
+                do {
+                    teleportPos = {
+                        x: Math.floor(Math.random() * (GRID_SIZE - 2)) + 1,
+                        y: Math.floor(Math.random() * (GRID_SIZE - 2)) + 1
+                    };
+                } while (
+                    gameBoard[teleportPos.y][teleportPos.x] === 'wall' ||
+                    (teleportPos.x === player.x && teleportPos.y === player.y) ||
+                    (teleportPos.x === exitPos.x && teleportPos.y === exitPos.y) ||
+                    tasks.some(t => t.x === teleportPos.x && t.y === teleportPos.y) ||
+                    teleportTiles.some(t => t.x === teleportPos.x && t.y === teleportPos.y)
+                );
+                
+                teleportTiles.push(teleportPos);
+            }
+        }
+
+        function updateDisplay() {
+            const boardElement = document.getElementById('gameBoard');
+            boardElement.innerHTML = '';
+
+            for (let y = 0; y < GRID_SIZE; y++) {
+                for (let x = 0; x < GRID_SIZE; x++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    
+                    if (x === player.x && y === player.y) {
+                        tile.classList.add('player');
+                        tile.innerHTML = '●';
+                    } else if (bosses.some(boss => boss.x === x && boss.y === y)) {
+                        tile.classList.add('boss');
+                        tile.innerHTML = '■';
+                    } else if (exitVisible && x === exitPos.x && y === exitPos.y) {
+                        tile.classList.add('exit');
+                        tile.innerHTML = '◆';
+                    } else if (tasks.some(t => t.x === x && t.y === y)) {
+                        tile.classList.add('task');
+                        tile.innerHTML = '★';
+                    } else if (teleportTiles.some(t => t.x === x && t.y === y)) {
+                        tile.classList.add('teleport');
+                        tile.innerHTML = '◈';
+                    } else if (gameBoard[y][x] === 'wall') {
+                        tile.classList.add('wall');
+                    } else {
+                        tile.classList.add('empty');
+                    }
+                    
+                    boardElement.appendChild(tile);
+                }
+            }
+
+            document.getElementById('taskCount').textContent = `${tasksCompleted}/3`;
+            
+            // Check proximity to any boss
+            let nearBoss = false;
+            bosses.forEach(boss => {
+                const distance = Math.abs(player.x - boss.x) + Math.abs(player.y - boss.y);
+                if (distance <= 3) {
+                    nearBoss = true;
+                }
+            });
+            
+            if (nearBoss) {
+                document.getElementById('warning').classList.remove('hidden');
+            } else {
+                document.getElementById('warning').classList.add('hidden');
+            }
+        }
+
+        function movePlayer(dx, dy) {
+            if (!gameRunning) return;
+            
+            const newX = player.x + dx;
+            const newY = player.y + dy;
+            
+            if (newX < 0 || newX >= GRID_SIZE || newY < 0 || newY >= GRID_SIZE) return;
+            if (gameBoard[newY][newX] === 'wall') return;
+            
+            player.x = newX;
+            player.y = newY;
+            
+            // Check for task collection
+            const taskIndex = tasks.findIndex(t => t.x === player.x && t.y === player.y);
+            if (taskIndex !== -1) {
+                tasks.splice(taskIndex, 1);
+                tasksCompleted++;
+                
+                if (tasksCompleted === 3) {
+                    exitVisible = true;
+                }
+            }
+            
+            // Check for teleportation
+            const teleportIndex = teleportTiles.findIndex(t => t.x === player.x && t.y === player.y);
+            if (teleportIndex !== -1) {
+                teleportTiles.splice(teleportIndex, 1);
+                
+                const directions = [
+                    {x: 2, y: 0}, {x: -2, y: 0}, {x: 0, y: 2}, {x: 0, y: -2},
+                    {x: 1, y: 1}, {x: -1, y: 1}, {x: 1, y: -1}, {x: -1, y: -1}
+                ];
+                
+                for (let dir of directions) {
+                    const teleX = player.x + dir.x;
+                    const teleY = player.y + dir.y;
+                    
+                    if (teleX >= 1 && teleX < GRID_SIZE-1 && 
+                        teleY >= 1 && teleY < GRID_SIZE-1 && 
+                        gameBoard[teleY][teleX] !== 'wall') {
+                        player.x = teleX;
+                        player.y = teleY;
+                        break;
+                    }
+                }
+            }
+            
+            // Check for exit
+            if (exitVisible && player.x === exitPos.x && player.y === exitPos.y) {
+                gameRunning = false;
+                gameLoops.forEach(timer => clearInterval(timer));
+                gameLoops = [];
+                if (floorTimer) clearInterval(floorTimer);
+                clearInterval(enduranceTimer);
+                document.getElementById('gameWon').classList.remove('hidden');
+            }
+            
+            updateDisplay();
+        }
+
+        function updateBoss(bossIndex) {
+            if (!gameRunning || bossIndex >= bosses.length) return;
+            
+            const boss = bosses[bossIndex];
+            const dx = player.x - boss.x;
+            const dy = player.y - boss.y;
+            
+            let moveX = 0, moveY = 0;
+            
+            // Boss occasionally pauses (less often on higher floors)
+            const pauseChance = Math.max(0.05, 0.15 - (currentFloor * 0.01));
+            if (Math.random() < pauseChance) {
+                // Boss pauses this turn
+            } else {
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    moveX = dx > 0 ? 1 : -1;
+                } else {
+                    moveY = dy > 0 ? 1 : -1;
+                }
+                
+                // Check if move is valid
+                const newBossX = boss.x + moveX;
+                const newBossY = boss.y + moveY;
+                
+                if (newBossX >= 0 && newBossX < GRID_SIZE && 
+                    newBossY >= 0 && newBossY < GRID_SIZE && 
+                    gameBoard[newBossY][newBossX] !== 'wall') {
+                    boss.x = newBossX;
+                    boss.y = newBossY;
+                } else {
+                    // Try alternative movement if direct path blocked
+                    if (moveX !== 0) {
+                        moveX = 0;
+                        moveY = dy > 0 ? 1 : -1;
+                    } else {
+                        moveY = 0;
+                        moveX = dx > 0 ? 1 : -1;
+                    }
+                    
+                    const altX = boss.x + moveX;
+                    const altY = boss.y + moveY;
+                    
+                    if (altX >= 0 && altX < GRID_SIZE && 
+                        altY >= 0 && altY < GRID_SIZE && 
+                        gameBoard[altY][altX] !== 'wall') {
+                        boss.x = altX;
+                        boss.y = altY;
+                    }
+                }
+            }
+            
+            // Check if this boss caught player
+            if (boss.x === player.x && boss.y === player.y) {
+                gameRunning = false;
+                gameLoops.forEach(timer => clearInterval(timer));
+                gameLoops = [];
+                if (floorTimer) clearInterval(floorTimer);
+                clearInterval(enduranceTimer);
+                document.getElementById('deathFloor').textContent = currentFloor;
+                document.getElementById('gameOver').classList.remove('hidden');
+            }
+            
+            updateDisplay();
+        }
+
+        // Touch control setup
+        function setupTouchControls() {
+            const buttons = document.querySelectorAll('.control-btn');
+            
+            buttons.forEach(button => {
+                // Prevent default touch behavior
+                button.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const direction = button.getAttribute('data-direction');
+                    switch(direction) {
+                        case 'up': movePlayer(0, -1); break;
+                        case 'down': movePlayer(0, 1); break;
+                        case 'left': movePlayer(-1, 0); break;
+                        case 'right': movePlayer(1, 0); break;
+                    }
+                }, { passive: false });
+                
+                // For desktop clicks (backup)
+                button.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const direction = button.getAttribute('data-direction');
+                    switch(direction) {
+                        case 'up': movePlayer(0, -1); break;
+                        case 'down': movePlayer(0, 1); break;
+                        case 'left': movePlayer(-1, 0); break;
+                        case 'right': movePlayer(1, 0); break;
+                    }
+                });
+            });
+        }
+
+        // Keyboard controls
+        document.addEventListener('keydown', (event) => {
+            switch(event.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    event.preventDefault();
+                    movePlayer(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    event.preventDefault();
+                    movePlayer(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    event.preventDefault();
+                    movePlayer(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    event.preventDefault();
+                    movePlayer(1, 0);
+                    break;
+            }
+        });
+
+        // Start the game
+        initGame();
+        setupTouchControls();
+    </script>
+</body>
+</html>
